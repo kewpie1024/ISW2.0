@@ -53,6 +53,7 @@
     ethicalChoice: {},    // scenId -> { picked, correct }
     vocabCurrentQ: null,  // current vocab MC question cache
     vocabFeedback: null,
+    vocabSpellValue: "",
     verbFeedback: null
   };
 
@@ -1408,13 +1409,15 @@
   }
 
   function renderEcoLabFeedback(lab, draft) {
-    const q3Lower = (draft.q3 || "").toLowerCase();
+    const q3Norm = canonicalizeText(normalizeText(draft.q3 || ""));
+    const q4Norm = canonicalizeText(normalizeText(draft.q4 || ""));
+    const q5Norm = canonicalizeText(normalizeText(draft.q5 || ""));
     const hasSitAndRes =
-      (q3Lower.includes("situation") || q3Lower.includes("現況")) &&
-      (q3Lower.includes("resource") || q3Lower.includes("資源"));
-    const hasClosed = q3Lower.includes("closed") || q3Lower.includes("封閉");
-    const hasGen = (draft.q4 || "").toLowerCase().includes("generalist") || (draft.q4 || "").includes("通才");
-    const hasKpi = (draft.q5 || "").toLowerCase().includes("kpi") || (draft.q5 || "").includes("指標") || (draft.q5 || "").includes("review");
+      (containsKeywordConcept(q3Norm, "current situation") || (draft.q3 || "").includes("現況") || (draft.q3 || "").includes("情況")) &&
+      (containsKeywordConcept(q3Norm, "resources") || (draft.q3 || "").includes("資源"));
+    const hasClosed = containsKeywordConcept(q3Norm, "closed systems") || containsKeywordConcept(q3Norm, "closed") || (draft.q3 || "").includes("封閉");
+    const hasGen = containsKeywordConcept(q4Norm, "generalist practice") || q4Norm.includes("generalist") || (draft.q4 || "").includes("通才");
+    const hasKpi = containsKeywordConcept(q5Norm, "Key Performance Indicators") || q5Norm.includes("review") || q5Norm.includes("evaluate") || (draft.q5 || "").includes("指標") || (draft.q5 || "").includes("檢討");
 
     const checks = [
       { ok: Boolean(draft.micro && draft.mezzo && draft.macro), label: "同心圓 Ecomap 已填寫 Micro / Mezzo / Macro 三層系統" },
@@ -1863,11 +1866,10 @@
     // Keyword auto-scan if submitted
     let evalHtml = "";
     if (st.submitted) {
-      const lower = (st.text || "").toLowerCase();
       const hits = [];
       const misses = [];
       q.keywords.forEach((kw) => {
-        if (lower.includes(kw.toLowerCase())) hits.push(kw);
+        if (containsKeywordConcept(st.text || "", kw)) hits.push(kw);
         else misses.push(kw);
       });
 
@@ -2027,9 +2029,9 @@
             ${item.isMust ? `<span class="must-badge">⭐ 必背核心詞</span>` : ""}
           </div>
           <div style="font-size:1.55rem;font-weight:900;margin:10px 0;">${escapeHtml(item.zh)}</div>
-          <div class="zh-text" style="margin-bottom:10px;">請寫出準確英文專有名詞（寬容大小寫）</div>
+          <div class="zh-text" style="margin-bottom:10px;">請寫出準確英文專有名詞（無視大小寫、標點符號，同義詞亦可）</div>
           <div style="max-width:460px;margin:0 auto;">
-            <input type="text" id="vocab-spell-input" class="form-input" style="text-align:center;font-size:1.08rem;font-weight:700;" placeholder="輸入英文詞彙…" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" />
+            <input type="text" id="vocab-spell-input" class="form-input" style="text-align:center;font-size:1.08rem;font-weight:700;" value="${escapeHtml(runtime.vocabSpellValue || "")}" placeholder="輸入英文詞彙…" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" />
             <div style="display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:10px;">
               <button class="primary-btn" id="btn-vocab-spell-check" data-vocab-id="${item.id}" type="button">✅ 核對拼寫</button>
               <button class="secondary-btn" id="btn-vocab-spell-hint" data-hint="${escapeHtml(firstHint)}" type="button">💡 首字母提示</button>
@@ -2235,13 +2237,316 @@
     ta.remove();
   }
 
+  const SPELLING_CANONICAL_MAP = {
+    behaviour: "behavior",
+    behaviours: "behaviors",
+    judgement: "judgment",
+    judgements: "judgments",
+    nonjudgemental: "nonjudgmental",
+    counselling: "counseling",
+    counsellor: "counselor",
+    counsellors: "counselors",
+    individualisation: "individualization",
+    personalisation: "personalization",
+    organisation: "organization",
+    organisations: "organizations",
+    organisational: "organizational",
+    recognise: "recognize",
+    recognised: "recognized",
+    analyse: "analyze",
+    analysed: "analyzed",
+    realise: "realize",
+    mobilise: "mobilize",
+    prioritise: "prioritize",
+    maximise: "maximize",
+    specialised: "specialized",
+    categorise: "categorize",
+    conceptualise: "conceptualize",
+    emphasise: "emphasize",
+    programme: "program",
+    programmes: "programs",
+    centred: "centered",
+    practise: "practice",
+    fulfil: "fulfill",
+    favour: "favor",
+    colour: "color",
+    defence: "defense",
+    offence: "offense",
+    licence: "license",
+    meso: "mezzo",
+    "1": "one",
+    "2": "two",
+    "3": "three",
+    "4": "four",
+    "5": "five",
+    "6": "six",
+    "7": "seven"
+  };
+
+  // Domain synonym groups across Stage 2, Stage 3, Vocab, and Ecomap Lab
+  const SYNONYM_GROUPS = [
+    ["practice-based profession", "practice-oriented profession", "applied profession", "practical profession"],
+    ["practice-based", "practice-oriented", "applied", "practical"],
+    ["social change and development", "social change", "social transformation", "societal change", "social reform and development", "social progress and development"],
+    ["social cohesion", "social unity", "social solidarity", "social integration", "community cohesion", "social harmony"],
+    ["empowerment", "empowering", "empower", "capacity building"],
+    ["liberation", "emancipation", "freedom", "freeing", "liberate", "liberating"],
+    ["social justice", "justice", "societal justice", "social equity", "equity", "social fairness", "fairness", "equity and justice"],
+    ["public trust and confidence", "public trust", "public confidence", "trust and confidence", "social trust"],
+    ["ethical behaviours", "ethical behaviour", "ethical conduct", "ethical standards", "ethical actions", "moral behavior", "moral conduct", "ethical"],
+    ["indigenous knowledge", "local knowledge", "native knowledge", "traditional knowledge"],
+    ["knowledge", "professional knowledge", "expertise"],
+    ["abilities", "capability", "capabilities", "competency", "competencies"],
+    ["values and beliefs", "social work values", "beliefs and values", "values"],
+    ["primary objective", "main objective", "primary goal", "main goal", "core objective", "primary aim", "main aim", "major objective"],
+    ["protection of life", "life protection", "protecting life", "preserve life", "preserving life", "safety of life"],
+    ["protection", "protecting", "safeguarding", "safety"],
+    ["adjudication", "disciplinary adjudication", "ruling", "judgment", "arbitration", "disciplinary decision"],
+    ["people in need", "those in need", "needy people", "clients in need", "vulnerable people"],
+    ["unique value and dignity", "unique value", "value and dignity", "dignity and worth", "inherent dignity", "human dignity", "individual dignity", "worth and dignity", "dignity"],
+    ["potential to develop", "potential for development", "capacity to develop", "ability to develop", "developmental potential", "potential to grow", "potential"],
+    ["maximum benefits", "maximum benefit", "greatest benefits", "maximum welfare", "greatest welfare", "optimum benefits", "optimal benefits"],
+    ["professional knowledge and skills", "knowledge and skills", "professional expertise", "expertise and skills", "professional competence", "professional capabilities"],
+    ["human relationships", "central importance of human relationships", "people relationship", "people relationships", "interpersonal relationships", "social relationships", "relationships among people", "human relations", "relationships"],
+    ["individualization", "individualized approach", "personalization"],
+    ["individual", "unique individual", "individual person", "unique person"],
+    ["specific", "unique", "distinct", "particular", "special"],
+    ["purposeful expression of feelings", "purposeful expression", "expression of feelings", "expressing feelings purposefully", "intentional expression of feelings", "free expression of feelings"],
+    ["negative feelings", "his negative feelings", "bad feelings", "unpleasant feelings", "negative emotions"],
+    ["controlled emotional involvement", "controlled emotional engagement", "regulated emotional involvement", "disciplined emotional involvement"],
+    ["change", "needs for change", "need for change", "client change", "needs to change"],
+    ["assessment", "workers assessment", "worker assessment", "professional assessment", "evaluation"],
+    ["acceptance", "accepting", "accepting the client", "unconditional acceptance"],
+    ["deviancy", "deviance", "deviant behavior", "deviant conduct", "misbehavior"],
+    ["approval", "agreeing with or approval", "agree with or approval", "agreeing", "agreement", "endorsement", "condoning", "approving"],
+    ["nonjudgemental attitude", "nonjudgemental", "unbiased attitude", "non judgmental attitude", "not judging"],
+    ["judging the guilt", "judging guilt", "judging", "condemning", "finding guilt", "blaming"],
+    ["objective assessment", "impartial assessment", "neutral assessment", "unbiased assessment", "objective evaluation"],
+    ["objective", "impartial", "unbiased", "neutral", "fair"],
+    ["self-determination", "client self-determination", "self-direction", "freedom of choice", "autonomy", "independence"],
+    ["mental and physical capacity", "physical and mental capacity", "mental and physical ability", "cognitive and physical capacity", "mental and physical capabilities", "capacity", "ability"],
+    ["laws", "legislation", "legal rules", "statutes"],
+    ["morals", "morality", "ethics", "ethical standards"],
+    ["agency function", "agency role", "organizational function", "agency mandate", "agency policy"],
+    ["a higher duty of himself", "higher duty of himself", "higher duty to himself", "higher duty to oneself", "higher duty to self", "higher duty", "duty of himself", "duty to self", "duty of care"],
+    ["others", "other people", "other persons", "third parties"],
+    ["social worker", "worker", "practitioner", "social workers"],
+    ["social agency", "agency", "organization", "social welfare agency"],
+    ["community", "society", "public"],
+    ["confidentiality", "privacy", "keeping secrets", "confidential", "secrecy"],
+    ["person-in-environment", "pie", "person-environment", "individual in environment"],
+    ["environment", "surrounding", "surroundings", "social environment"],
+    ["interdependent", "interdependence", "mutually dependent", "interconnected", "interrelated"],
+    ["boundaries", "limits", "borders"],
+    ["hierarchy", "power structure", "power hierarchy", "ranking", "power distribution"],
+    ["equilibrium", "balance", "homeostasis", "stability", "steady state"],
+    ["feedback", "information flow", "response", "feedback loop"],
+    ["circular causality", "reciprocal causality", "mutual causation", "bidirectional causality", "mutual influence"],
+    ["wholeness", "holism", "holistic", "totality", "unity"],
+    ["human in context", "person in context", "people in context", "individual in context", "human being in context"],
+    ["multidimensional", "multiple dimensions", "multi-faceted", "multifaceted"],
+    ["development as evolutionary change", "evolutionary change", "development as evolution", "evolutionary development"],
+    ["evolutionary", "evolving", "progressive", "gradual"],
+    ["focus on strengths", "strength-focused", "focus on strength", "emphasis on strengths", "build on strengths"],
+    ["strengths and competencies", "strengths", "strength and competence", "strengths and abilities", "competencies", "assets"],
+    ["multiple possibilities for change", "multiple possibilities of change", "various possibilities for change", "many possibilities for change", "cycle of change"],
+    ["one positive change", "positive change", "small positive change"],
+    ["focus on context", "focus on environment", "context-focused", "environment-focused"],
+    ["goodness of fit", "person-environment fit", "adaptive match", "best fit"],
+    ["contributors", "active contributors", "participating members"],
+    ["development in context", "contextual development", "development within context", "development in environment"],
+    ["act on and respond to", "act on and respond", "influence and respond to", "interact with", "affect and respond to"],
+    ["adaptive fit", "adaptation", "mutual adaptation"],
+    ["resources and demands", "demands and resources", "needs and resources"],
+    ["blame", "blaming", "guilt", "fault"],
+    ["focal system", "target system", "central system", "client system", "focus system"],
+    ["biopsychosocial", "bio-psycho-social", "biological psychological social"],
+    ["cognitive", "cognition", "thoughts", "thinking"],
+    ["emotional", "emotion", "emotions", "feelings", "affective"],
+    ["cultural influence", "cultural", "culture", "cultural factors", "cultural background"],
+    ["ecomap", "eco-map", "ecological map"],
+    ["five-point schema", "five-point framework", "5-point schema", "5-point framework"],
+    ["closed systems", "closed", "isolated systems", "isolated"],
+    ["generalist practice", "generalist social work", "generalist approach", "generalist intervention", "generalist"],
+    ["current situation", "situation", "present situation", "current condition", "present condition", "current status", "present status", "status quo"],
+    ["resources", "available resources", "support", "assets"],
+    ["mezzo", "mezzo level"],
+    ["macro", "macro level", "societal"],
+    ["key performance indicators", "kpi", "performance indicators"],
+    ["strength-oriented", "strengths-oriented", "strengths-focused", "positive-oriented", "asset-oriented"],
+    ["strength-promoting", "strengths-promoting", "empowering language"],
+    ["competence", "competency", "capability", "efficacy", "self-efficacy"],
+    ["strength-based", "strengths perspective", "strength perspective", "strength-based approach", "strengths-based approach", "asset-based"],
+    ["empowerment approach", "strength-based empowerment", "empowerment perspective", "empowerment strategy", "empowerment"],
+    ["ecosystems perspective", "ecosystem perspective", "ecosystems theory", "ecosystem theory", "ecological perspective", "ecological systems"],
+    ["intervention level", "level of intervention", "levels of intervention"],
+    ["intervention method", "method of intervention", "methods of intervention"],
+    ["case", "casework", "case work", "individual counseling", "case counseling"],
+    ["group or programs", "group", "groups or programs", "group and program", "groups and programs", "groupwork", "group work", "programs"],
+    ["community/ societal programs/ policy", "community", "policy", "community work", "societal programs", "social policy", "community and policy", "community or policy"],
+    ["ethical dilemma", "dilemmas", "dilemma", "moral dilemma", "ethical conflict"],
+    ["ethical principles screen", "eps", "ethical principles scan", "ethical principle screen", "ethical principles screening"],
+    ["truthfulness", "honesty", "truth", "veracity", "being truthful"],
+    ["fidelity", "faithfulness", "loyalty", "keeping promises", "trustworthiness", "keeping commitments"],
+    ["beneficence", "doing good", "welfare", "well-being", "wellbeing", "acting in best interest"],
+    ["rights", "entitlements"],
+    ["rights, responsibilities", "rights and responsibilities"],
+    ["discuss", "discussion", "talk", "consult", "communicate", "negotiate"],
+    ["supervisor", "supervisors", "manager", "senior", "colleague", "supervision"],
+    ["approval", "permission", "consent", "authorization"],
+    ["documentation", "document", "recording", "case recording", "record keeping", "written records", "case notes", "documenting", "records"],
+    ["engagement", "engaging", "building rapport", "initial contact", "reaching out", "establishing relationship"],
+    ["voluntary", "voluntary client", "voluntary applicant", "willing"],
+    ["non-voluntary", "nonvoluntary", "reluctant"],
+    ["involuntary", "mandated", "compulsory", "forced", "court-ordered", "legally mandated"],
+    ["feelings", "emotions", "emotion"],
+    ["facts, feelings", "facts and feelings"],
+    ["circumstances", "situations", "situation", "context", "conditions"],
+    ["the significant people", "significant people", "important people", "informants", "significant others"],
+    ["records and documents", "records and files", "documents and records", "files and records", "written records", "case records"],
+    ["immediate or presenting problems", "presenting problems", "immediate", "presenting", "immediate problem", "presenting problem", "immediate problems", "surface problem", "apparent problem"],
+    ["underlying problems", "underlying", "underlying problem", "root problem", "root cause", "latent problem", "deep-seated problem"],
+    ["contributory factors", "contributory", "contributing", "causal", "working problems", "working problem", "contributing factors", "causal factors", "working"],
+    ["maximum feasibility", "highest feasibility", "most feasible", "practicality", "feasibility"],
+    ["counselling", "casework", "case counseling", "individual counseling", "therapy"],
+    ["skills training group", "skill training group", "skills training", "training group", "skills group"],
+    ["referral", "referrals", "service referral", "referring"],
+    ["inter-disciplinary teamwork", "interdisciplinary teamwork", "inter-disciplinary collaboration", "interdisciplinary collaboration", "multidisciplinary teamwork", "multi-disciplinary teamwork", "cross-disciplinary teamwork", "teamwork"],
+    ["social policies", "social policy", "policy", "policies"],
+    ["social broker", "broker", "resource broker", "service broker"],
+    ["facilitator", "enabler", "group facilitator"],
+    ["teacher", "educator", "instructor", "trainer", "coach"],
+    ["mediator", "negotiator", "conciliator", "arbitrator", "conflict resolver"],
+    ["advocate", "advocator", "champion", "rights defender"]
+  ];
+
   function normalizeText(s) {
-    return String(s || "")
-      .trim()
+    let str = String(s || "");
+    if (typeof str.normalize === "function") {
+      str = str.normalize("NFKC");
+    }
+    return str
       .toLowerCase()
-      .replace(/[’']/g, "'")
-      .replace(/[.,;:!?()"]/g, " ")
-      .replace(/\s+/g, " ");
+      .replace(/\u3000/g, " ")
+      .replace(/[&+]/g, " and ")
+      .replace(/['’‘`]/g, "")
+      .replace(/[.,;:!?()[\]{}<>"“”\-–—_/\\|~@#$%^*=，。；：！？（）「」『』【】《》、…·～]/g, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+  }
+
+  function canonicalizeText(norm) {
+    if (!norm) return "";
+    return norm
+      .split(" ")
+      .map((tok) => SPELLING_CANONICAL_MAP[tok] || tok)
+      .join(" ");
+  }
+
+  function stripLeadingArticles(norm) {
+    return norm.replace(/^(a|an|the)\s+/, "");
+  }
+
+  function singularizeToken(w) {
+    if (!w || w.length < 4) return w;
+    if (w.endsWith("ies") && w.length > 4) return w.slice(0, -3) + "y";
+    if (/(ss|us|is|ics)$/.test(w)) return w;
+    if (/(ches|shes|xes|sses|zes)$/.test(w)) return w.slice(0, -2);
+    if (w.endsWith("s")) return w.slice(0, -1);
+    return w;
+  }
+
+  function singularizeText(norm) {
+    if (!norm) return "";
+    return norm.split(" ").map(singularizeToken).join(" ");
+  }
+
+  function compactText(norm) {
+    return norm.replace(/\s+/g, "");
+  }
+
+  function buildTextSignatures(raw) {
+    const base = canonicalizeText(normalizeText(raw));
+    if (!base) return [];
+    const noArt = stripLeadingArticles(base);
+    const sing = singularizeText(noArt);
+    const sigs = new Set([
+      base,
+      noArt,
+      sing,
+      compactText(base),
+      compactText(noArt),
+      compactText(sing)
+    ]);
+    sigs.delete("");
+    return Array.from(sigs);
+  }
+
+  // Pre-build O(1) lookup from any signature to all equivalent canonical variants
+  const SYNONYM_LOOKUP = (() => {
+    const map = new Map();
+    SYNONYM_GROUPS.forEach((group) => {
+      const normalizedGroup = Array.from(new Set(group.map((item) => canonicalizeText(normalizeText(item))).filter(Boolean)));
+      normalizedGroup.forEach((term) => {
+        buildTextSignatures(term).forEach((sig) => {
+          if (!map.has(sig)) map.set(sig, new Set());
+          const bucket = map.get(sig);
+          normalizedGroup.forEach((g) => bucket.add(g));
+        });
+      });
+    });
+    return map;
+  })();
+
+  function expandAcceptedVariants(acceptedList) {
+    const expanded = new Set();
+    (acceptedList || []).forEach((item) => {
+      const canon = canonicalizeText(normalizeText(item));
+      if (!canon) return;
+      expanded.add(canon);
+      buildTextSignatures(canon).forEach((sig) => {
+        const synSet = SYNONYM_LOOKUP.get(sig);
+        if (synSet) {
+          synSet.forEach((syn) => expanded.add(syn));
+        }
+      });
+    });
+    return Array.from(expanded);
+  }
+
+  function isAnswerMatch(userInput, acceptedList) {
+    const userSigs = buildTextSignatures(userInput);
+    if (!userSigs.length) return false;
+    const expanded = expandAcceptedVariants(acceptedList);
+    const acceptedSigs = new Set();
+    expanded.forEach((acc) => {
+      buildTextSignatures(acc).forEach((sig) => acceptedSigs.add(sig));
+    });
+    return userSigs.some((uSig) => acceptedSigs.has(uSig));
+  }
+
+  function containsKeywordConcept(userText, keyword) {
+    const normUser = canonicalizeText(normalizeText(userText));
+    if (!normUser) return false;
+    const singUser = singularizeText(normUser);
+    const userTokens = new Set(normUser.split(" "));
+    const singUserTokens = new Set(singUser.split(" "));
+    const paddedNorm = " " + normUser + " ";
+    const paddedSing = " " + singUser + " ";
+
+    const variants = expandAcceptedVariants([keyword]);
+    return variants.some((v) => {
+      const noArt = stripLeadingArticles(v);
+      const singV = singularizeText(noArt);
+      const compactV = compactText(noArt);
+      const compactSingV = compactText(singV);
+      return (
+        paddedNorm.includes(" " + v + " ") ||
+        paddedNorm.includes(" " + noArt + " ") ||
+        paddedSing.includes(" " + singV + " ") ||
+        (compactV.length >= 5 && (userTokens.has(compactV) || singUserTokens.has(compactSingV)))
+      );
+    });
   }
 
   function handleMainClick(e) {
@@ -2297,6 +2602,10 @@
         runtime.stage3State = {};
         runtime.checkpointChoice = {};
         runtime.ethicalChoice = {};
+        runtime.vocabCurrentQ = null;
+        runtime.vocabFeedback = null;
+        runtime.vocabSpellValue = "";
+        runtime.verbFeedback = null;
         applyThemeAndVisuals();
         renderApp();
       }
@@ -2368,14 +2677,13 @@
       const c5 = ALL_UNITS.find((u) => u.id === "C5");
       const lab = c5.practiceLabs.find((l) => l.id === labId);
       if (!state.ecomapLabDrafts[labId]) {
-        state.ecomapLabDrafts[labId] = {
-          micro: lab.defaultMicro.join(", "),
-          mezzo: lab.defaultMezzo.join(", "),
-          macro: lab.defaultMacro.join(", "),
-          q1: "", q2: "", q3: "", q4: "", q5: ""
-        };
+        state.ecomapLabDrafts[labId] = {};
       }
-      state.ecomapLabDrafts[labId].submitted = true;
+      const d = state.ecomapLabDrafts[labId];
+      if (d.micro === undefined) d.micro = lab.defaultMicro.join(", ");
+      if (d.mezzo === undefined) d.mezzo = lab.defaultMezzo.join(", ");
+      if (d.macro === undefined) d.macro = lab.defaultMacro.join(", ");
+      d.submitted = true;
       saveState();
       showCheerToast({ customSubtitle: "Ecomap 五點框架完成" });
       renderApp();
@@ -2577,7 +2885,7 @@
         runtime["s2val_" + id + "_" + inp.dataset.bidx] = inp.value;
       });
       const userAnswers = q.blanks.map((_, idx) => runtime["s2val_" + id + "_" + idx] || "");
-      const validPool = q.blanks.map((b) => [b.answer, ...(b.alternatives || [])].map(normalizeText));
+      const validPool = q.blanks.map((b) => expandAcceptedVariants([b.answer, ...(b.alternatives || [])]));
 
       const perBlank = [];
       let correctCount = 0;
@@ -2585,16 +2893,15 @@
       let orderErrorCount = 0;
 
       userAnswers.forEach((raw, idx) => {
-        const norm = normalizeText(raw);
-        if (!norm) {
+        if (!normalizeText(raw)) {
           perBlank[idx] = "is-missing";
           missingCount++;
-        } else if (validPool[idx].some((acc) => norm === acc)) {
+        } else if (isAnswerMatch(raw, validPool[idx])) {
           perBlank[idx] = "is-correct";
           correctCount++;
         } else if (
           q.orderedMatters &&
-          validPool.some((poolArr, otherIdx) => otherIdx !== idx && poolArr.some((acc) => acc === norm))
+          validPool.some((poolArr, otherIdx) => otherIdx !== idx && isAnswerMatch(raw, poolArr))
         ) {
           perBlank[idx] = "is-order";
           orderErrorCount++;
@@ -2724,6 +3031,7 @@
     if (t.dataset.vocabMode) {
       state.vocabMode = t.dataset.vocabMode;
       runtime.vocabFeedback = null;
+      runtime.vocabSpellValue = "";
       saveState();
       renderApp();
       return;
@@ -2733,6 +3041,7 @@
       state.vocabIdx = 0;
       runtime.vocabFeedback = null;
       runtime.vocabCurrentQ = null;
+      runtime.vocabSpellValue = "";
       saveState();
       renderApp();
       return;
@@ -2772,10 +3081,10 @@
       const id = t.dataset.vocabId;
       const item = (window.VOCAB_BANK || []).find((v) => v.id === id);
       const inp = document.getElementById("vocab-spell-input");
-      const raw = inp ? inp.value : "";
-      const norm = normalizeText(raw);
-      const accepted = [item.en, ...(item.accept || [])].map(normalizeText);
-      const correct = accepted.includes(norm);
+      const raw = inp ? inp.value : runtime.vocabSpellValue || "";
+      runtime.vocabSpellValue = raw;
+      const accepted = [item.en, ...(item.accept || [])];
+      const correct = isAnswerMatch(raw, accepted);
       if (correct) {
         state.vocabSpellDone[id] = true;
         state.vocabMistakes = state.vocabMistakes.filter((x) => x !== id);
@@ -2807,6 +3116,7 @@
       }
       runtime.vocabFeedback = null;
       runtime.vocabCurrentQ = null;
+      runtime.vocabSpellValue = "";
       saveState();
       renderApp();
       return;
@@ -2922,6 +3232,11 @@
 
     if (el.dataset.s2Input) {
       runtime["s2val_" + el.dataset.s2Input + "_" + el.dataset.bidx] = el.value;
+      return;
+    }
+
+    if (el.id === "vocab-spell-input") {
+      runtime.vocabSpellValue = el.value;
       return;
     }
 
