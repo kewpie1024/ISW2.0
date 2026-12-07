@@ -204,8 +204,8 @@ window.UNITS_5_8 = [
             { answer: "cognitive", alternatives: ["cognition"], label: "認知" },
             { answer: "emotional", alternatives: ["emotion"], label: "情緒" },
             { answer: "Cultural influence", alternatives: ["Cultural", "cultural"], label: "文化影響" },
-            { answer: "mezzo", alternatives: [], label: "中觀" },
-            { answer: "macro", alternatives: [], label: "宏觀" },
+            { answer: "mezzo", alternatives: ["mezzo level"], label: "中觀" },
+            { answer: "macro", alternatives: ["macro level"], label: "宏觀" },
             { answer: "current situation", alternatives: [], label: "現況" },
             { answer: "resources", alternatives: [], label: "可用資源" },
             { answer: "closed", alternatives: ["closed systems"], label: "封閉" },
@@ -1644,7 +1644,7 @@ window.UNITS_5_8 = [
             { answer: "records and documents", alternatives: ["records and files"], label: "紀錄與文件" },
             { answer: "Immediate or presenting problems", alternatives: ["presenting problems", "Immediate", "presenting"], label: "即時／呈現問題" },
             { answer: "Underlying problems", alternatives: ["Underlying", "underlying"], label: "潛在問題" },
-            { answer: "contributory", alternatives: [], label: "促成" }
+            { answer: "contributory", alternatives: ["contributory factors", "working"], label: "促成" }
           ],
           modelEn: "Applicant types: voluntary, non-voluntary, involuntary. 5 data: Facts, Feelings, Systems, People, Circumstances (Situations). 3 sources: Service users, significant people (informants), records and documents. Problem types: Immediate/presenting, Underlying, Working (contributory factors).",
           modelZh: "求助者三類：自願、非自願、強制；評估五類資料：事實、感受、系統、人物、處境；三來源：案主、重要他人、紀錄文件；問題定義：呈現、潛在、工作（促成因素）。"

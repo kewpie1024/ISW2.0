@@ -239,8 +239,8 @@ window.UNITS_1_4 = [
           template: `Social work is a ___0___ profession that promotes ___1___ and development, ___2___, and the ___3___ and liberation of people. Professional social work practice is guided by social work ___4___.`,
           orderedMatters: true,
           blanks: [
-            { answer: "practice-based", alternatives: ["practice based"], label: "實務為本" },
-            { answer: "social change", alternatives: [], label: "社會改變" },
+            { answer: "practice-based", alternatives: ["practice based", "practice-based profession"], label: "實務為本" },
+            { answer: "social change", alternatives: ["social change and development"], label: "社會改變" },
             { answer: "social cohesion", alternatives: [], label: "社會凝聚力" },
             { answer: "empowerment", alternatives: [], label: "充權" },
             { answer: "values and beliefs", alternatives: ["values & beliefs"], label: "價值與信念" }
@@ -1032,7 +1032,7 @@ window.UNITS_1_4 = [
             { answer: "assessment", alternatives: ["worker's assessment"], label: "評估" },
             { answer: "approval", alternatives: ["agreeing with or approval", "agree with or approval"], label: "贊成／認同" },
             { answer: "judging the guilt", alternatives: ["judging guilt", "judging"], label: "定罪" },
-            { answer: "objective", alternatives: [], label: "客觀" }
+            { answer: "objective", alternatives: ["objective assessment"], label: "客觀" }
           ],
           modelEn: "Individualization: Each client is an individual and each problem is specific. Purposeful expression of feelings: especially negative feelings. Controlled emotional involvement: directed by needs for client's change and worker's assessment. Acceptance: does not mean approval of the deviancy. Nonjudgemental attitude: without judging the guilt and blaming; maintain objective assessment.",
           modelZh: "個別化：個體與具體問題；表達感受：特別是負面感受；適度情感介入：由改變需要與專業評估導向；接納：不等於贊成偏差行為；非批判：不定罪責怪並維持客觀評估。"
