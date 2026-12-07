@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="zh-Hant" data-theme="dragon-glass" data-font="md">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>DSS10149 Introduction to Social Work｜5日龍珠爆A互動溫習室</title>
+  <link rel="stylesheet" href="style.css" />
+  <!-- PDF.js CDN for smooth desktop/iPad/mobile rendering inside the floating drawer -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" defer></script>
+</head>
+<body>
+  <!-- Fixed Full-Screen Local Background & Light Protective Overlay -->
+  <div id="bg-layer" aria-hidden="true"></div>
+  <div id="bg-overlay" aria-hidden="true"></div>
+
+  <!-- Pure Image Appreciation Mode Restore Backdrop -->
+  <div id="art-restore-overlay" class="art-restore-overlay hidden" role="button" tabindex="0" aria-label="退出賞圖模式，恢復溫習介面">
+    <div class="art-restore-pill">👁️ 賞圖模式開啟中 — 點擊畫面任何位置或再按按鈕即可恢復溫習</div>
+  </div>
+
+  <!-- Main App Wrapper -->
+  <div id="app-shell" class="app-shell">
+    <!-- Top Glass Header -->
+    <header class="top-header glass-surface">
+      <div class="header-top-row">
+        <div class="brand-area">
+          <div class="brand-emblem" aria-hidden="true">
+            <!-- Pure SVG 4-Star Dragon Ball -->
+            <svg viewBox="0 0 64 64" class="dball-svg">
+              <defs>
+                <radialGradient id="dbGrad" cx="35%" cy="30%" r="70%">
+                  <stop offset="0%" stop-color="#FEF08A" />
+                  <stop offset="45%" stop-color="#F97316" />
+                  <stop offset="100%" stop-color="#C2410C" />
+                </radialGradient>
+              </defs>
+              <circle cx="32" cy="32" r="29" fill="url(#dbGrad)" stroke="#FFFBEB" stroke-width="2.5" />
+              <ellipse cx="22" cy="18" rx="8" ry="4.5" transform="rotate(-25 22 18)" fill="rgba(255,255,255,0.55)" />
+              <g fill="#DC2626">
+                <polygon points="24,18 25.5,22 29.5,22 26.3,24.4 27.5,28.4 24,26 20.5,28.4 21.7,24.4 18.5,22 22.5,22" />
+                <polygon points="40,18 41.5,22 45.5,22 42.3,24.4 43.5,28.4 40,26 36.5,28.4 37.7,24.4 34.5,22 38.5,22" />
+                <polygon points="24,36 25.5,40 29.5,40 26.3,42.4 27.5,46.4 24,44 20.5,46.4 21.7,42.4 18.5,40 22.5,40" />
+                <polygon points="40,36 41.5,40 45.5,40 42.3,42.4 43.5,46.4 40,44 36.5,46.4 37.7,42.4 34.5,40 38.5,40" />
+              </g>
+            </svg>
+          </div>
+          <div class="brand-text">
+            <h1>DSS10149 Introduction to Social Work</h1>
+            <p class="brand-sub">5 日期末衝刺精神時光屋 · Lecture 14 &amp; Vocabulary 全對應</p>
+          </div>
+        </div>
+
+        <!-- Dragon Ball & Ki Power Bar -->
+        <div class="ki-status-box" aria-label="七粒龍珠與戰鬥力進度">
+          <div class="dragon-balls-row" id="dragon-balls-row"></div>
+          <div class="ki-meter-wrap">
+            <div class="ki-meter-label">
+              <span>⚡ 爆A戰鬥力 Ki</span>
+              <strong id="ki-percent-text">0%</strong>
+            </div>
+            <div class="ki-bar-track">
+              <div class="ki-bar-fill" id="ki-bar-fill" style="width: 0%;"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Primary Navigation Tabs -->
+      <nav class="main-nav" aria-label="主導覽列">
+        <button class="nav-btn active" data-view="dashboard">🏠 5 日衝刺 &amp; 錯題本 <span id="mistake-badge" class="pill-count hidden">0</span></button>
+        <button class="nav-btn" data-view="units">📚 8 大 Contents 單元學習室</button>
+        <button class="nav-btn" data-view="vocab">🔤 單詞背誦訓練場</button>
+        <button class="nav-btn" data-view="verbs">🎯 考題動詞審題 MC</button>
+      </nav>
+
+      <!-- Theme, Glass Opacity, Wallpaper, Font & Translation Controls -->
+      <div class="controls-bar">
+        <div class="control-group theme-switcher" role="group" aria-label="護眼與通透玻璃主題切換">
+          <button class="chip-btn active" data-theme-pick="dragon-glass">✨ 龍珠通透玻璃</button>
+          <button class="chip-btn" data-theme-pick="dark-glass">🌌 星夜黑玻璃</button>
+          <button class="chip-btn" data-theme-pick="solid-orange">🐉 龍珠橙道服</button>
+          <button class="chip-btn" data-theme-pick="nimbus-cream">☁️ 筋斗雲護眼</button>
+        </div>
+
+        <div class="control-group glass-controls" id="glass-slider-wrap">
+          <label for="glass-opacity-slider" class="ctrl-label">通透度 <strong id="glass-opacity-val">78%</strong></label>
+          <input type="range" id="glass-opacity-slider" min="65" max="95" value="78" />
+        </div>
+
+        <div class="control-group">
+          <label for="wallpaper-select" class="ctrl-label">🖼️</label>
+          <select id="wallpaper-select" class="ctrl-select" aria-label="選擇背景圖"></select>
+        </div>
+
+        <div class="control-group font-switcher" role="group" aria-label="字體大小">
+          <span class="ctrl-label">字體</span>
+          <button class="chip-btn" data-font-pick="sm">小</button>
+          <button class="chip-btn active" data-font-pick="md">中</button>
+          <button class="chip-btn" data-font-pick="lg">大</button>
+        </div>
+
+        <button id="toggle-zh-global" class="chip-btn accent-toggle active" type="button">🀄 中文翻譯：顯示</button>
+      </div>
+
+      <!-- Quick Unit Jump Strip (visible in units view or anytime for fast jump) -->
+      <div class="unit-quick-strip" id="unit-quick-strip" aria-label="8大單元快速切換"></div>
+    </header>
+
+    <!-- Main Dynamic Workspace -->
+    <main id="main-content" class="main-content"></main>
+  </div>
+
+  <!-- Corner Floating Action Buttons -->
+  <div class="floating-fab-group">
+    <button id="btn-art-mode" class="fab-btn fab-art" type="button" title="暫時隱藏文字卡片透明度，純淨欣賞背景圖片">
+      👁️ 賞圖模式
+    </button>
+    <button id="btn-open-pdf" class="fab-btn fab-pdf" type="button" title="開啟原版 Revision PDF 浮動抽屜（不影響現有進度）">
+      🐉 查閱原版 Revision PDF
+    </button>
+  </div>
+
+  <!-- Right Slide-Over Floating PDF Drawer (Does NOT reload page or clear answers!) -->
+  <aside id="pdf-drawer" class="pdf-drawer glass-surface" aria-hidden="true" aria-label="原版 Revision PDF 查閱器">
+    <div class="pdf-drawer-header">
+      <div class="pdf-title-row">
+        <h3>📄 原版 Lecture 14 (revision.pdf)</h3>
+        <div class="pdf-header-actions">
+          <label class="pdf-follow-label">
+            <input type="checkbox" id="pdf-auto-follow" checked />
+            自動跟隨當前單元
+          </label>
+          <button id="btn-close-pdf" class="icon-close-btn" type="button" aria-label="關閉 PDF 抽屜">✕ 關閉</button>
+        </div>
+      </div>
+
+      <!-- 8 Contents Bookmark Buttons -->
+      <div class="pdf-bookmarks" id="pdf-bookmarks">
+        <button class="bm-btn" data-page="4" data-unit="C1">C1 定義 (p.4)</button>
+        <button class="bm-btn" data-page="8" data-unit="C2">C2 SWRB守則 (p.8)</button>
+        <button class="bm-btn" data-page="14" data-unit="C3">C3 七原則 (p.14)</button>
+        <button class="bm-btn" data-page="23" data-unit="C4">C4 生態系統 (p.23)</button>
+        <button class="bm-btn" data-page="40" data-unit="C5">C5 Ecomap (p.40)</button>
+        <button class="bm-btn" data-page="46" data-unit="C6">C6 介入策略 (p.46)</button>
+        <button class="bm-btn" data-page="57" data-unit="C7">C7 倫理EPS (p.57)</button>
+        <button class="bm-btn" data-page="70" data-unit="C8">C8 助人過程 (p.70)</button>
+      </div>
+
+      <!-- Zoom, Page Jump & Manual File Fallback Toolbar -->
+      <div class="pdf-toolbar">
+        <div class="pdf-page-ctrl">
+          <button id="pdf-prev-btn" class="mini-btn" type="button">◀</button>
+          <span>第 <input type="number" id="pdf-page-input" min="1" max="81" value="1" /> / <span id="pdf-total-pages">81</span> 頁</span>
+          <button id="pdf-next-btn" class="mini-btn" type="button">▶</button>
+        </div>
+        <div class="pdf-zoom-ctrl">
+          <button id="pdf-zoom-out" class="mini-btn" type="button">－</button>
+          <span id="pdf-zoom-label">100%</span>
+          <button id="pdf-zoom-in" class="mini-btn" type="button">＋</button>
+          <button id="pdf-zoom-fit" class="mini-btn" type="button">適寬</button>
+        </div>
+        <label class="mini-btn file-pick-btn" title="如本地直接打開被瀏覽器安全限制，可手動選擇本機 revision.pdf">
+          📂 手動選擇本機 PDF
+          <input type="file" id="pdf-file-input" accept="application/pdf" hidden />
+        </label>
+      </div>
+    </div>
+
+    <div id="pdf-status-banner" class="pdf-status-banner hidden"></div>
+    <div id="pdf-pages-container" class="pdf-pages-container"></div>
+  </aside>
+
+  <!-- Cantonese Cheer Glass Toast Notification -->
+  <div id="cheer-toast" class="cheer-toast glass-surface hidden" role="status" aria-live="polite">
+    <div class="cheer-avatar-wrap" id="cheer-avatar-wrap"></div>
+    <div class="cheer-body">
+      <div id="cheer-badges" class="cheer-badges"></div>
+      <p id="cheer-message" class="cheer-message"></p>
+    </div>
+    <button id="cheer-close" class="cheer-close" type="button" aria-label="關閉鼓勵提示">✕</button>
+  </div>
+
+  <!-- Data scripts loaded synchronously so file:// works with zero CORS errors -->
+  <script src="data/cheers.js"></script>
+  <script src="data/units_1_4.js"></script>
+  <script src="data/units_5_8.js"></script>
+  <script src="data/vocab_and_verbs.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
